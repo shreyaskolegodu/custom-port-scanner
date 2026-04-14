@@ -1,67 +1,99 @@
 # Port Scanner with Service Detection
 
-This project is a simple client-server port scanner built with Python sockets and SSL/TLS. The server performs the scan, and the client collects user input and displays results.
+A compact Python client-server port scanner with threaded scanning, basic banner grabbing, and SSL/TLS-protected communication between the client and server.
+
+## Overview
+
+The client collects a target and port range, resolves hostnames locally, and sends the request to the server. The server performs the scan with a worker-thread pool and returns only the open ports plus any banner text that could be captured.
 
 ## Features
 
-- TCP port scanning
-- Multi-threaded scanning
-- Basic banner grabbing
+- TCP port scanning across a user-supplied range
+- Concurrent scanning with a worker queue
+- Basic banner detection for common services
 - SSL/TLS encrypted client-server communication
-- Hostname resolution on the client side
+- Hostname resolution before submitting the scan request
+- Sequential scan mode for comparison in the performance script
 
-## Project Files
+## Project Structure
 
-- `server.py` starts the SSL server on port `9999` and runs scans on request
-- `client.py` prompts for a target and port range, then sends the request to the server
-- `scanner.py` contains the threaded and sequential scanning logic
-- `performance_test.py` compares sequential vs concurrent scanning
+- [client.py](client.py) starts the interactive client and prints scan results
+- [server.py](server.py) exposes the SSL server and executes scan requests
+- [scanner.py](scanner.py) contains the threaded and sequential scan logic
+- [performance_test.py](performance_test.py) compares the two scanning approaches
+- [README.md](README.md) documents setup and usage
+- `ssl_cert.pem` and `ssl_key.pem` are the self-signed certificate pair used by the server
+
+## Requirements
+
+- Python 3.10 or newer
+- OpenSSL, if you need to generate a new self-signed certificate pair
+
+The application uses only the Python standard library, so there are no third-party packages to install.
 
 ## Setup
 
-The server expects a certificate and private key in the project root:
-
-- `ssl_cert.pem`
-- `ssl_key.pem`
-
-If you do not already have them, generate a self-signed certificate pair with OpenSSL:
+1. Clone the repository.
+2. Ensure `ssl_cert.pem` and `ssl_key.pem` exist in the project root.
+3. If you need to regenerate the certificate pair, run:
 
 ```bash
 openssl req -x509 -newkey rsa:2048 -keyout ssl_key.pem -out ssl_cert.pem -days 365 -nodes
 ```
 
-## Run
+4. Verify the files are present before starting the server.
 
-Start the server first:
+## Usage
+
+Start the server in one terminal:
 
 ```bash
 python3 server.py
 ```
 
-In a second terminal, start the client:
+Start the client in a second terminal:
 
 ```bash
 python3 client.py
 ```
 
-You will be prompted for:
+The client prompts for:
 
-- target IP address or hostname
-- start port
-- end port
+- Target IP address or hostname
+- Start port
+- End port
 
-The client resolves hostnames before sending the request.
+The hostname is resolved locally before the request is sent to the server.
 
 ## Example
 
-Scan `127.0.0.1` across ports `1` to `1000`.
+To scan `127.0.0.1` from port `1` through `1000`, enter:
 
-## Performance
+- Target: `127.0.0.1`
+- Start port: `1`
+- End port: `1000`
 
-The scanner uses up to `100` worker threads with a `1` second timeout per port. The threaded version is intended to be noticeably faster than the sequential version for larger ranges.
+## Performance Test
 
-## Notes
+Run the comparison script to measure sequential versus concurrent scanning:
 
-- The server listens on `0.0.0.0:9999`
-- Only open ports are returned in the final result list
-- Banner detection is basic and depends on the response received from the service
+```bash
+python3 performance_test.py
+```
+
+The threaded scanner uses a fixed worker pool and a one-second socket timeout per port. It is intended to outperform the sequential version for larger ranges.
+
+## Output
+
+Results are returned as `Port | Status | Banner`. Only ports that are open are included in the final output.
+
+## Troubleshooting
+
+- Make sure the server is running before starting the client.
+- If the client reports an SSL failure, regenerate the certificate pair and restart the server.
+- If hostname resolution fails, confirm the target is reachable and the name is valid.
+- Banner detection is best effort only; not every open service will return a banner.
+
+## Security Note
+
+The client uses an unverified SSL context because this project is designed for local testing with a self-signed certificate. Do not treat it as production-grade transport security.

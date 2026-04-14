@@ -5,7 +5,7 @@ from queue import Queue
 
 # Config
 TIMEOUT = 1
-MAX_THREADS = 100
+MAX_THREADS = 50
 
 results = []
 lock = threading.Lock()
